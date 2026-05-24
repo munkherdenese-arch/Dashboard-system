@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тайлангууд</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Inter', sans-serif; background: #f4f7fa; margin: 0; }
+        .sidebar { height: 100vh; width: 260px; position: fixed; background: linear-gradient(180deg, #002D62 0%, #001a3a 100%); color: white; padding: 30px 20px; }
+        .main-content { margin-left: 260px; padding: 40px; }
+        .nav-link { transition: 0.3s; border-radius: 10px; margin-bottom: 5px; }
+        .nav-link:hover { background: rgba(255,255,255,0.1); color: white !important; }
+        .nav-link.active { background: rgba(255,255,255,0.15); font-weight: 600; }
+        .report-card { background: white; border-radius: 20px; box-shadow: 0 12px 30px rgba(0,0,0,0.08); padding: 25px; }
+        .report-table { background: white; border-radius: 20px; box-shadow: 0 12px 30px rgba(0,0,0,0.08); overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 14px 16px; border-bottom: 1px solid #eee; }
+        th { background: #f8f9fa; }
+        .badge-category { background: #F58220; color: white; }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <h3 class="mb-5 fw-bold"><i class="fa-solid fa-chart-pie me-2"></i> Dashboard</h3>
+        <div class="nav flex-column">
+            <a href="{% url 'home' %}" class="nav-link text-white py-2 px-3">
+                <i class="fa-solid fa-house me-2"></i> Нүүр хуудас
+            </a>
+            <a href="{% url 'report_list' %}" class="nav-link text-white active py-2 px-3">
+                <i class="fa-solid fa-folder-open me-2"></i> Тайлангууд
+            </a>
+            <a href="#" class="nav-link text-white opacity-50 py-2 px-3">
+                <i class="fa-solid fa-gear me-2"></i> Тохиргоо
+            </a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1 class="display-6 fw-bold">Тайлангийн архив</h1>
+                <p class="text-muted">Бүх хадгалагдсан тайлангуудын жагсаалт.</p>
+            </div>
+            <a href="{% url 'home' %}" class="btn btn-outline-primary">
+                <i class="fa-solid fa-arrow-left me-2"></i> Нүүр хуудас
+            </a>
+        </div>
+
+        {% if reports %}
+            <div class="report-table">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Категори</th>
+                            <th>Үүсгэсэн огноо</th>
+                            <th>Үйлдэл</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for report in reports %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td><span class="badge badge-category">{{ report.category.name }}</span></td>
+                            <td>{{ report.created_at|date:"Y-m-d H:i" }}</td>
+                            <td>
+                                <a href="{% url 'view_report' report.id %}" class="btn btn-sm btn-primary">
+                                    <i class="fa-solid fa-eye"></i> Харах
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="report-card text-center">
+                <h4 class="fw-bold">Тайлан байхгүй байна</h4>
+                <p class="text-muted">Эхлээд файл оруулж, тайлан үүсгэсний дараа энд жагсаагдана.</p>
+                <a href="{% url 'home' %}" class="btn btn-primary mt-3">Файл оруулах</a>
+            </div>
+        {% endif %}
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

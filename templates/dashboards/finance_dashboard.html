@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <title>Санхүү - Дата Анализ</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        body { background-color: #f0f2f5; font-family: 'Inter', sans-serif; }
+        .header-finance { background: #002D62; color: white; padding: 25px; border-radius: 0 0 25px 25px; margin-bottom: 30px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .stat-card { border: none; border-radius: 20px; padding: 20px; transition: 0.3s; color: white; }
+        .bg-income { background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%); }
+        .bg-expense { background: linear-gradient(135deg, #dc3545 0%, #a71d2a 100%); }
+        .bg-balance { background: linear-gradient(135deg, #F58220 0%, #d46b13 100%); }
+        .chart-card { border: none; border-radius: 20px; background: white; padding: 25px; box-shadow: 0 8px 24px rgba(0,0,0,0.05); height: 100%; }
+        .ai-card { background: linear-gradient(90deg, #e3f2fd 0%, #ffffff 100%); border-left: 5px solid #002D62; border-radius: 15px; }
+        .hide-for-export { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div class="container-fluid" id="capture-area">
+    <div class="header-finance d-flex justify-content-between align-items-center">
+        <h2 class="m-0"><i class="fa-solid fa-money-bill-trend-up me-3"></i> {{ category }}</h2>
+        <div class="export-buttons">
+            <button onclick="exportToImage()" class="btn btn-success fw-bold rounded-pill px-4 shadow-sm me-2">Зургаар авах</button>
+            <button onclick="exportToPDF()" class="btn btn-danger fw-bold rounded-pill px-4 shadow-sm me-2">PDF-ээр авах</button>
+            <a href="{% url 'home' %}" class="btn btn-light fw-bold rounded-pill px-4 shadow-sm">Нүүр хуудас</a>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="stat-card bg-income shadow">
+                <h6>Нийт Орлого</h6>
+                <h2 id="totalIncome">0 ₮</h2>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card bg-expense shadow">
+                <h6>Нийт Зарлага</h6>
+                <h2 id="totalExpense">0 ₮</h2>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card bg-balance shadow">
+                <h6>Цэвэр Ашиг/Үлдэгдэл</h6>
+                <h2 id="netBalance">0 ₮</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        {% if category_obj.show_pie_chart %}
+        <div class="col-md-4">
+            <div class="chart-card">
+                <h5 class="fw-bold mb-4 text-center">Бүтэц (Орлого vs Зарлага)</h5>
+                <div style="height: 300px;">
+                    <canvas id="typeChart"></canvas>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if category_obj.show_bar_chart %}
+        <div class="{% if category_obj.show_pie_chart %}col-md-8{% else %}col-md-12{% endif %}">
+            <div class="chart-card">
+                <h5 class="fw-bold mb-4">Зарлагын ангилал (Bar Chart)</h5>
+                <div style="height: 300px;">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if category_obj.show_data_table %}
+    <div class="chart-card mt-4 mb-5">
+        <h5 class="fw-bold mb-4 text-primary"><i class="fa-solid fa-receipt me-2"></i> Гүйлгээний түүх</h5>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Огноо</th>
+                        <th>Гүйлгээний утга</th>
+                        <th>Төрөл</th>
+                        <th>Ангилал</th>
+                        <th>Данс</th>
+                        <th class="text-end">Дүн</th>
+                    </tr>
+                </thead>
+                <tbody id="financeTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+    const financeData = {{ data|safe }};
+    let totalIn = 0, totalOut = 0;
+    const catData = {};
+
+    financeData.forEach(item => {
+        const dun = parseFloat(item['Дүн'].toString().replace(/,/g, ''));
+        
+        if (item['Төрөл'] === 'Орлого') {
+            totalIn += dun;
+        } else {
+            totalOut += dun;
+            catData[item['Ангилал']] = (catData[item['Ангилал']] || 0) + dun;
+        }
+
+        // Хүснэгт байгаа үед л нэмнэ
+        const tableBody = document.getElementById('financeTableBody');
+        if (tableBody) {
+            const row = `<tr>
+                <td>${item['Огноо']}</td>
+                <td>${item['Гүйлгээний утга']}</td>
+                <td><span class="badge ${item['Төрөл'] === 'Орлого' ? 'bg-success' : 'bg-danger'}">${item['Төрөл']}</span></td>
+                <td>${item['Ангилал']}</td>
+                <td><i class="fa-solid fa-building-columns me-1 text-muted"></i> ${item['Данс']}</td>
+                <td class="text-end fw-bold ${item['Төрөл'] === 'Орлого' ? 'text-success' : 'text-danger'}">${dun.toLocaleString()} ₮</td>
+            </tr>`;
+            tableBody.innerHTML += row;
+        }
+    });
+
+    document.getElementById('totalIncome').innerText = totalIn.toLocaleString() + ' ₮';
+    document.getElementById('totalExpense').innerText = totalOut.toLocaleString() + ' ₮';
+    document.getElementById('netBalance').innerText = (totalIn - totalOut).toLocaleString() + ' ₮';
+
+    // AI Дүгнэлт үүсгэх логик
+    const aiText = document.getElementById('aiText');
+    if (aiText) {
+        const percent = ((totalOut / totalIn) * 100).toFixed(1);
+        let msg = `Нийт орлогын ${percent}%-ийг зарлага эзэлж байна. `;
+        if (percent > 80) msg += "⚠️ Анхаар: Зарлага өндөр байна, хэмнэлт хийхийг зөвлөж байна.";
+        else msg += "✅ Санхүүгийн тэнцвэр сайн байна.";
+        aiText.innerText = msg;
+    }
+
+    // Pie Chart
+    if (document.getElementById('typeChart')) {
+        new Chart(document.getElementById('typeChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Орлого', 'Зарлага'],
+                datasets: [{ data: [totalIn, totalOut], backgroundColor: ['#28a745', '#dc3545'], borderWidth: 0 }]
+            },
+            options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+        });
+    }
+
+    // Bar Chart
+    if (document.getElementById('categoryChart')) {
+        new Chart(document.getElementById('categoryChart'), {
+            type: 'bar',
+            data: {
+                labels: Object.keys(catData),
+                datasets: [{ label: 'Зарлагын дүн', data: Object.values(catData), backgroundColor: '#002D62', borderRadius: 10 }]
+            },
+            options: { maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+        });
+    }
+
+    // Export Functions
+    async function exportToImage() {
+        const btns = document.querySelector('.export-buttons');
+        btns.style.display = 'none';
+        const canvas = await html2canvas(document.getElementById('capture-area'), { scale: 2 });
+        btns.style.display = '';
+        const link = document.createElement('a');
+        link.download = 'Finance_Report.png';
+        link.href = canvas.toDataURL();
+        link.click();
+    }
+
+    async function exportToPDF() {
+        const btns = document.querySelector('.export-buttons');
+        btns.style.display = 'none';
+        const { jsPDF } = window.jspdf;
+        const canvas = await html2canvas(document.getElementById('capture-area'), { scale: 2 });
+        btns.style.display = '';
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        const width = pdf.internal.pageSize.getWidth();
+        const height = (canvas.height * width) / canvas.width;
+        pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, width, height);
+        pdf.save("Finance_Report.pdf");
+    }
+</script>
+</body>
+</html>

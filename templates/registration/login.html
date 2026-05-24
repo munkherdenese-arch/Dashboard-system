@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Нэвтрэх - Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { 
+            background: linear-gradient(135deg, #f4f7f6 0%, #e1e8e7 100%); 
+            height: 100vh; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .login-card { 
+            background: white; 
+            padding: 40px; 
+            border-radius: 20px; 
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1); 
+            width: 100%; 
+            max-width: 400px; 
+            transition: transform 0.3s ease;
+        }
+        .login-card:hover {
+            transform: translateY(-5px);
+        }
+        .brand-logo {
+            font-size: 2.5rem;
+            color: #002D62;
+            margin-bottom: 10px;
+        }
+        .form-control {
+            border-radius: 10px;
+            padding: 12px;
+            border: 1px solid #ddd;
+            margin-bottom: 5px;
+        }
+        .form-control:focus {
+            border-color: #002D62;
+            box-shadow: 0 0 0 0.2rem rgba(0, 45, 98, 0.1);
+        }
+        .btn-login {
+            background: #002D62;
+            border: none;
+            border-radius: 10px;
+            padding: 12px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            transition: all 0.3s;
+        }
+        .btn-login:hover {
+            background: #00408c;
+            box-shadow: 0 5px 15px rgba(0, 45, 98, 0.3);
+        }
+        label {
+            display: none; /* Өгөгдмөл label-үүдийг нууна */
+        }
+        .errorlist {
+            color: #dc3545;
+            list-style: none;
+            padding: 0;
+            font-size: 0.85rem;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <div class="text-center">
+            <div class="brand-logo">
+                <i class="fa-solid fa-chart-pie"></i>
+            </div>
+            <h3 class="fw-bold mb-4" style="color: #002D62;">Тавтай морилно уу</h3>
+        </div>
+
+        {% if form.errors %}
+            <div class="alert alert-danger p-2 text-center" style="font-size: 0.9rem;">
+                Нэр эсвэл нууц үг буруу байна!
+            </div>
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+            
+            <div class="mb-3">
+                <div class="input-group">
+                    <span class="input-group-text bg-white border-end-0" style="border-radius: 10px 0 0 10px;">
+                        <i class="fa-solid fa-user text-muted"></i>
+                    </span>
+                    <input type="text" name="username" autofocus maxlength="150" required id="id_username" 
+                           class="form-control border-start-0" placeholder="Хэрэглэгчийн нэр" style="border-radius: 0 10px 10px 0;">
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <div class="input-group">
+                    <span class="input-group-text bg-white border-end-0" style="border-radius: 10px 0 0 10px;">
+                        <i class="fa-solid fa-lock text-muted"></i>
+                    </span>
+                    <input type="password" name="password" required id="id_password" 
+                           class="form-control border-start-0" placeholder="Нууц үг" style="border-radius: 0 10px 10px 0;">
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-login w-100 mb-3 text-white">НЭВТРЭХ</button>
+        </form>
+
+        <div class="text-center mt-3">
+            <span class="text-muted">Шинэ хэрэглэгч үү?</span> 
+            <a href="{% url 'signup' %}" class="text-decoration-none fw-bold" style="color: #F58220;">Бүртгүүлэх</a>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+</body>
+</html>
